@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dopamine Bank</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0f14;
+      --surface:   #161a23;
+      --card:      #1e2330;
+      --border:    #2a2f3d;
+      --accent:    #6c63ff;
+      --green:     #22c55e;
+      --red:       #ef4444;
+      --yellow:    #f59e0b;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --radius:    12px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      padding: 24px 16px 80px;
+    }
+
+    h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.5px; }
+    h2 { font-size: 1rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    h3 { font-size: 0.85rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+
+    .container { max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+    /* ── Header ── */
+    .header { display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; flex-direction: column; gap: 2px; }
+    .subtitle { font-size: 0.82rem; color: var(--muted); }
+
+    /* ── Balance Card ── */
+    .balance-card {
+      background: linear-gradient(135deg, #1e1b4b 0%, #2d2063 50%, #1e1b4b 100%);
+      border: 1px solid #3730a3;
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .balance-card::before {
+      content: '';
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 140px; height: 140px;
+      background: radial-gradient(circle, rgba(108,99,255,0.25) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .balance-label { font-size: 0.8rem; color: #a5b4fc; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+    .balance-amount {
+      font-size: 4rem;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -2px;
+      transition: color 0.3s;
+    }
+    .balance-amount.negative { color: var(--red); }
+    .balance-amount.warning  { color: var(--yellow); }
+    .balance-amount.good     { color: var(--green); }
+    .balance-amount.great    { color: #a5b4fc; }
+
+    .balance-sub { margin-top: 10px; font-size: 0.82rem; color: #a5b4fc; }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .stat-box {
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-val { font-size: 1.3rem; font-weight: 700; }
+    .stat-lbl { font-size: 0.7rem; color: #a5b4fc; margin-top: 2px; }
+
+    /* ── Lock Banner ── */
+    .lock-banner {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.88rem;
+    }
+    .lock-banner .icon { font-size: 1.4rem; }
+    .lock-banner strong { color: var(--yellow); }
+    .lock-bar-wrap { flex: 1; height: 6px; background: rgba(245,158,11,0.15); border-radius: 99px; overflow: hidden; }
+    .lock-bar { height: 100%; background: var(--yellow); border-radius: 99px; transition: width 0.4s ease; }
+
+    /* ── Section card ── */
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .section-header {
+      padding: 14px 18px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-icon { font-size: 1.1rem; }
+    .activity-list { padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+
+    /* ── Activity Button ── */
+    .activity-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+      width: 100%;
+      text-align: left;
+    }
+    .activity-btn:active { transform: scale(0.98); }
+    .activity-btn .name { display: flex; align-items: center; gap: 10px; }
+    .activity-btn .emoji { font-size: 1.1rem; }
+    .activity-btn .delta {
+      font-weight: 700;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    .activity-btn.deposit:hover  { background: rgba(34,197,94,0.1); border-color: rgba(34,197,94,0.3); }
+    .activity-btn.deposit .delta { color: var(--green); }
+
+    .activity-btn.multiplier:hover  { background: rgba(168,85,247,0.1); border-color: rgba(168,85,247,0.3); }
+    .activity-btn.multiplier .delta { color: #c084fc; }
+    .activity-btn.multiplier.used   { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+    .activity-btn.withdraw { }
+    .activity-btn.withdraw:hover:not(:disabled) { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.3); }
+    .activity-btn.withdraw .delta { color: var(--red); }
+    .activity-btn.withdraw:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    /* ── Transaction Log ── */
+    .tx-list { padding: 10px; display: flex; flex-direction: column; gap: 4px; max-height: 280px; overflow-y: auto; }
+    .tx-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 6px;
+      background: var(--surface);
+      font-size: 0.85rem;
+      animation: fadeIn 0.25s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+    .tx-item .tx-left { display: flex; align-items: center; gap: 8px; }
+    .tx-item .tx-delta { font-weight: 700; }
+    .tx-item .tx-balance { font-size: 0.75rem; color: var(--muted); }
+    .tx-item .tx-delta.pos { color: var(--green); }
+    .tx-item .tx-delta.neg { color: var(--red); }
+    .tx-empty { padding: 16px; text-align: center; color: var(--muted); font-size: 0.85rem; }
+
+    /* ── Weekly Card ── */
+    .weekly-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .week-bars { display: flex; align-items: flex-end; gap: 6px; height: 60px; margin-top: 14px; }
+    .week-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+    .week-bar {
+      width: 100%;
+      border-radius: 4px 4px 0 0;
+      background: var(--accent);
+      transition: height 0.4s ease;
+      min-height: 3px;
+    }
+    .week-bar.today { background: var(--green); }
+    .week-day-lbl { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; }
+    .weekly-total { margin-top: 12px; font-size: 0.85rem; color: var(--muted); text-align: center; }
+    .weekly-total span { color: var(--text); font-weight: 600; }
+    .weekly-reward {
+      margin-top: 10px;
+      background: rgba(34,197,94,0.1);
+      border: 1px solid rgba(34,197,94,0.3);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      color: var(--green);
+      text-align: center;
+    }
+
+    /* ── Reset / controls ── */
+    .controls { display: flex; gap: 10px; }
+    .btn {
+      flex: 1;
+      padding: 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: var(--card); }
+    .btn.danger { border-color: rgba(239,68,68,0.4); color: var(--red); }
+    .btn.danger:hover { background: rgba(239,68,68,0.1); }
+
+    /* ── Penalty banner ── */
+    .penalty-banner {
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.35);
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      font-size: 0.85rem;
+      color: #fca5a5;
+      display: none;
+    }
+    .penalty-banner.visible { display: block; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e2330;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 10px 20px;
+      font-size: 0.85rem;
+      opacity: 0;
+      transition: all 0.25s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* scrollbar */
+    .tx-list::-webkit-scrollbar { width: 4px; }
+    .tx-list::-webkit-scrollbar-track { background: transparent; }
+    .tx-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1>🧠 Dopamine Bank</h1>
+      <span class="subtitle" id="dateLabel"></span>
+    </div>
+  </div>
+
+  <!-- Balance Card -->
+  <div class="balance-card">
+    <div class="balance-label">Current Balance</div>
+    <div class="balance-amount great" id="balanceDisplay">100</div>
+    <div class="balance-sub" id="balanceSub">credits</div>
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val" id="earnedDisplay" style="color:var(--green)">0</div>
+        <div class="stat-lbl">Earned</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="spentDisplay" style="color:var(--red)">0</div>
+        <div class="stat-lbl">Spent</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="startDisplay" style="color:#a5b4fc">100</div>
+        <div class="stat-lbl">Day Start</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Penalty Banner -->
+  <div class="penalty-banner" id="penaltyBanner">
+    ⚠️ <strong>Burnout penalty active.</strong> Yesterday ended below 0 — today starts at 50 credits.
+  </div>
+
+  <!-- Lock Banner -->
+  <div class="lock-banner" id="lockBanner">
+    <span class="icon">🔒</span>
+    <div style="flex:1">
+      <strong>Withdrawals locked</strong> — earn 100 credits first.<br>
+      <div style="margin-top:6px; display:flex; align-items:center; gap:8px;">
+        <div class="lock-bar-wrap"><div class="lock-bar" id="lockBar" style="width:0%"></div></div>
+        <span style="font-size:0.75rem; color:var(--muted)" id="lockProgress">0 / 100</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deposits -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-icon">💪</span>
+      <h2>Deposits — High Value</h2>
+    </div>
+    <div class="activity-list" id="depositList"></div>
+  </div>
+
+  <!-- Multipliers -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-icon">⚡</span>
+      <h2>Multipliers — Daily Habits</h2>
+    </div>
+    <div class="activity-list" id="multiplierList"></div>
+  </div>
+
+  <!-- Withdrawals -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-icon">⚠️</span>
+      <h2>Withdrawals — Instant Dopamine</h2>
+    </div>
+    <div class="activity-list" id="withdrawList"></div>
+  </div>
+
+  <!-- Transaction Log -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-icon">📋</span>
+      <h2>Today's Log</h2>
+    </div>
+    <div class="tx-list" id="txList">
+      <div class="tx-empty">No activity yet. Make your first deposit.</div>
+    </div>
+  </div>
+
+  <!-- Weekly Overview -->
+  <div class="weekly-card">
+    <h2>📅 Weekly Overview</h2>
+    <div class="week-bars" id="weekBars"></div>
+    <div class="weekly-total">Weekly total: <span id="weeklyTotal">0</span> credits</div>
+    <div class="weekly-reward" id="weeklyReward" style="display:none">
+      🎉 You've hit 500+ this week! Time to reward yourself.
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="btn" onclick="simulateExample()">▶ Run Example Day</button>
+    <button class="btn danger" onclick="resetDay()">↺ Reset Day</button>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────────
+
+const DEPOSITS = [
+  { emoji: '🏋️', name: 'Gym',                    delta: 40 },
+  { emoji: '💻', name: 'Deep work (90 min)',      delta: 50 },
+  { emoji: '📞', name: 'Networking call',         delta: 30 },
+  { emoji: '🤝', name: 'Cold approach / social',  delta: 25 },
+  { emoji: '🚀', name: 'Coding your app',         delta: 50 },
+  { emoji: '📈', name: 'Learning finance / quant',delta: 40 },
+  { emoji: '🧘', name: 'Meditation',              delta: 20 },
+  { emoji: '🏃', name: 'Running',                 delta: 30 },
+];
+
+const MULTIPLIERS = [
+  { emoji: '🌅', name: 'Wake up early',       delta: 15 },
+  { emoji: '🚿', name: 'Cold shower',         delta: 10 },
+  { emoji: '📵', name: 'No phone first hour', delta: 20 },
+  { emoji: '🥚', name: 'Protein breakfast',   delta: 10 },
+];
+
+const WITHDRAWALS = [
+  { emoji: '🍃', name: 'Weed',                  delta: -40 },
+  { emoji: '📱', name: 'Porn',                  delta: -50 },
+  { emoji: '📲', name: 'Scrolling social media',delta: -20 },
+  { emoji: '🎮', name: 'Video games',           delta: -25 },
+  { emoji: '🍔', name: 'Junk food',             delta: -20 },
+  { emoji: '▶️',  name: 'YouTube rabbit hole',   delta: -20 },
+];
+
+// ── State ─────────────────────────────────────────────────────────────────────
+
+const TODAY = new Date().toISOString().slice(0, 10);
+const DAYS  = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+function loadState() {
+  const raw = localStorage.getItem('dopabank_v2');
+  if (raw) {
+    const s = JSON.parse(raw);
+    // New day check
+    if (s.date !== TODAY) {
+      // Save yesterday's final balance to weekly log
+      const dayIdx = new Date(s.date).getDay();
+      s.weekData[dayIdx] = s.balance;
+      // Penalty
+      const startBalance = s.balance < 0 ? 50 : 100;
+      const penalty      = s.balance < 0;
+      return {
+        date:         TODAY,
+        balance:      startBalance,
+        startBalance: startBalance,
+        earnedToday:  0,
+        spentToday:   0,
+        transactions: [],
+        usedMultipliers: [],
+        weekData:     s.weekData,
+        penalty,
+      };
+    }
+    return s;
+  }
+  return {
+    date:         TODAY,
+    balance:      100,
+    startBalance: 100,
+    earnedToday:  0,
+    spentToday:   0,
+    transactions: [],
+    usedMultipliers: [],
+    weekData:     {},
+    penalty:      false,
+  };
+}
+
+function saveState(s) {
+  localStorage.setItem('dopabank_v2', JSON.stringify(s));
+}
+
+let state = loadState();
+
+// ── Render ────────────────────────────────────────────────────────────────────
+
+function render() {
+  saveState(state);
+
+  // Date
+  document.getElementById('dateLabel').textContent =
+    new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+
+  // Balance display
+  const bal = state.balance;
+  const el  = document.getElementById('balanceDisplay');
+  el.textContent = bal > 0 ? `+${bal}` : `${bal}`;
+  el.className = 'balance-amount ' + (bal < 0 ? 'negative' : bal < 50 ? 'warning' : bal < 150 ? 'good' : 'great');
+
+  document.getElementById('balanceSub').textContent =
+    bal < 0 ? '⚠️ Burnout zone' : bal < 50 ? 'Low — get to work' : bal < 150 ? 'Healthy balance' : '🔥 Crushing it';
+
+  document.getElementById('earnedDisplay').textContent = `+${state.earnedToday}`;
+  document.getElementById('spentDisplay').textContent  = `-${state.spentToday}`;
+  document.getElementById('startDisplay').textContent  = state.startBalance;
+
+  // Penalty banner
+  document.getElementById('penaltyBanner').classList.toggle('visible', !!state.penalty);
+
+  // Lock banner
+  const unlocked  = state.earnedToday >= 100;
+  const lockPct   = Math.min(100, (state.earnedToday / 100) * 100);
+  document.getElementById('lockBanner').style.display  = unlocked ? 'none' : 'flex';
+  document.getElementById('lockBar').style.width       = lockPct + '%';
+  document.getElementById('lockProgress').textContent  = `${state.earnedToday} / 100`;
+
+  // Deposit buttons
+  renderActivities('depositList', DEPOSITS, 'deposit');
+
+  // Multiplier buttons
+  renderActivities('multiplierList', MULTIPLIERS, 'multiplier');
+
+  // Withdrawal buttons
+  renderActivities('withdrawList', WITHDRAWALS, 'withdraw', !unlocked);
+
+  // Transactions
+  renderTransactions();
+
+  // Weekly
+  renderWeekly();
+}
+
+function renderActivities(containerId, list, type, disabled) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  list.forEach(item => {
+    const btn = document.createElement('button');
+    btn.className = `activity-btn ${type}`;
+    const isUsed = type === 'multiplier' && state.usedMultipliers.includes(item.name);
+    if (isUsed) btn.classList.add('used');
+    if (disabled) btn.disabled = true;
+
+    const sign = item.delta > 0 ? '+' : '';
+    btn.innerHTML = `
+      <span class="name">
+        <span class="emoji">${item.emoji}</span>
+        <span>${item.name}${isUsed ? ' ✓' : ''}</span>
+      </span>
+      <span class="delta">${sign}${item.delta}</span>
+    `;
+    btn.addEventListener('click', () => handleActivity(item, type));
+    container.appendChild(btn);
+  });
+}
+
+function renderTransactions() {
+  const list = document.getElementById('txList');
+  if (!state.transactions.length) {
+    list.innerHTML = '<div class="tx-empty">No activity yet. Make your first deposit.</div>';
+    return;
+  }
+  list.innerHTML = '';
+  // Show newest first
+  [...state.transactions].reverse().forEach(tx => {
+    const div = document.createElement('div');
+    div.className = 'tx-item';
+    const sign = tx.delta > 0 ? '+' : '';
+    const cls  = tx.delta > 0 ? 'pos' : 'neg';
+    div.innerHTML = `
+      <span class="tx-left">
+        <span>${tx.emoji}</span>
+        <span>${tx.name}</span>
+      </span>
+      <span>
+        <span class="tx-delta ${cls}">${sign}${tx.delta}</span>
+        <span class="tx-balance"> → ${tx.balanceAfter}</span>
+      </span>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function renderWeekly() {
+  // Merge current day into weekData for display
+  const displayWeek = { ...state.weekData, [new Date().getDay()]: state.balance };
+  const values      = Object.values(displayWeek).filter(v => typeof v === 'number');
+  const maxVal      = Math.max(...values, 100);
+  const total       = values.reduce((a, b) => a + (b > 0 ? b : 0), 0);
+
+  document.getElementById('weeklyTotal').textContent = total;
+  document.getElementById('weeklyReward').style.display = total >= 500 ? 'block' : 'none';
+
+  const today     = new Date().getDay();
+  const container = document.getElementById('weekBars');
+  container.innerHTML = '';
+
+  for (let i = 0; i < 7; i++) {
+    const val     = displayWeek[i];
+    const hasData = typeof val === 'number';
+    const height  = hasData ? Math.max(4, (Math.max(0, val) / maxVal) * 52) : 4;
+    const isToday = i === today;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'week-bar-wrap';
+    wrap.innerHTML = `
+      <div class="week-bar${isToday ? ' today' : ''}" style="height:${height}px;${!hasData ? 'opacity:0.2' : ''}"></div>
+      <div class="week-day-lbl">${DAYS[i]}</div>
+    `;
+    container.appendChild(wrap);
+  }
+}
+
+// ── Actions ───────────────────────────────────────────────────────────────────
+
+function handleActivity(item, type) {
+  if (type === 'withdraw' && state.earnedToday < 100) {
+    toast('🔒 Earn 100 credits first before withdrawing!');
+    return;
+  }
+  if (type === 'multiplier' && state.usedMultipliers.includes(item.name)) {
+    toast('Already used today!');
+    return;
+  }
+
+  state.balance += item.delta;
+
+  if (item.delta > 0) {
+    state.earnedToday += item.delta;
+  } else {
+    state.spentToday += Math.abs(item.delta);
+  }
+
+  if (type === 'multiplier') {
+    state.usedMultipliers.push(item.name);
+  }
+
+  state.transactions.push({
+    emoji:        item.emoji,
+    name:         item.name,
+    delta:        item.delta,
+    balanceAfter: state.balance,
+  });
+
+  const sign = item.delta > 0 ? '+' : '';
+  toast(`${item.emoji} ${item.name}: ${sign}${item.delta} → Balance: ${state.balance}`);
+  render();
+}
+
+function simulateExample() {
+  if (!confirm('Run the example day? This will reset today\'s data.')) return;
+  state.balance         = 100;
+  state.earnedToday     = 0;
+  state.spentToday      = 0;
+  state.transactions    = [];
+  state.usedMultipliers = [];
+
+  const steps = [
+    { ...DEPOSITS[0]    },  // Gym +40
+    { ...DEPOSITS[1]    },  // Deep work +50
+    { ...DEPOSITS[3]    },  // Cold approach +25
+    { ...WITHDRAWALS[0] },  // Weed -40
+    { ...WITHDRAWALS[2] },  // Social media -20
+  ];
+
+  steps.forEach(item => {
+    state.balance += item.delta;
+    if (item.delta > 0) state.earnedToday += item.delta;
+    else state.spentToday += Math.abs(item.delta);
+    state.transactions.push({ emoji: item.emoji, name: item.name, delta: item.delta, balanceAfter: state.balance });
+  });
+
+  render();
+  toast('✅ Example day complete! Final: ' + state.balance);
+}
+
+function resetDay() {
+  if (!confirm('Reset today? All progress will be lost.')) return;
+  state.balance         = 100;
+  state.startBalance    = 100;
+  state.earnedToday     = 0;
+  state.spentToday      = 0;
+  state.transactions    = [];
+  state.usedMultipliers = [];
+  state.penalty         = false;
+  render();
+  toast('Day reset to 100 credits.');
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
